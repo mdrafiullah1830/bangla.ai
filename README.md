@@ -1,12 +1,12 @@
 # BanglaBot Bengali Dataset Project
 
 Bangladesh-focused Bengali assistance dataset for adapting a ~4B multilingual model.
-Hardware: MacBook M1, minimal budget. No external publishing, no model training, no huge downloads.
+Hardware: MacBook M1, minimal budget. Two separate free local Constitution QLoRA training runs completed; the final candidate still failed a legal-condition canary and is available only for experimental inspection; see [pilot status and usage](staging/constitution/training/README.md). No external publishing or paid compute was used. The existing Chat UI backend remains separate from this local adapter.
 
 ## Status
 - Phase 1 complete: workspace inspected, directory structure created, taxonomy built (50 topics x 5 subtopics).
 - Phase 2 in progress: source registry and ingestion pipeline.
-- No training data generated yet. The existing 25-QA pilot was a schema demo only, not a production dataset.
+- Source-review candidates remain excluded from release. The latest user-authorized private Constitution pilot trained on 82 selected examples; this does not certify a production dataset or current legal accuracy. The old 25-QA schema demo remains historical.
 
 ## Running the Chat UI
 

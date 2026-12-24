@@ -1,0 +1,421 @@
+{
+  "schema_version": "legal-v1",
+  "settings": {
+    "case_start": "2010-01-01",
+    "case_end": "2027-12-31",
+    "include_older_laws": true,
+    "max_items": 20,
+    "max_frontier": 10000,
+    "split_seed": "banglabot-legal-v1",
+    "split_ratios": [
+      0.8,
+      0.1,
+      0.1
+    ]
+  },
+  "sources": [
+    {
+      "source_id": "LEG-BDLAWS",
+      "publisher": "Ministry of Law, Justice and Parliamentary Affairs",
+      "source_type": "primary_legislation",
+      "authority_tier": "official_compilation",
+      "seeds": [
+        "https://bdlaws.minlaw.gov.bd/",
+        "https://bdlaws.minlaw.gov.bd/laws-of-bangladesh.html"
+      ],
+      "hosts": [
+        "bdlaws.minlaw.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "bdlaws",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": null
+    },
+    {
+      "source_id": "LEG-BDCODE",
+      "publisher": "Ministry of Law, Justice and Parliamentary Affairs (candidate; publisher review pending)",
+      "source_type": "code",
+      "authority_tier": "official_compilation",
+      "seeds": [
+        "https://bdcode.gov.bd/",
+        "https://bdcode.gov.bd/codes-of-bangladesh.html"
+      ],
+      "hosts": [
+        "bdcode.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "bdcode",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": null
+    },
+    {
+      "source_id": "LEG-GAZETTE",
+      "publisher": "Department of Printing and Publications",
+      "source_type": "gazette",
+      "authority_tier": "primary_official",
+      "seeds": [
+        "https://gazettes.dpp.gov.bd/"
+      ],
+      "hosts": [
+        "gazettes.dpp.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "gazette",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": null
+    },
+    {
+      "source_id": "LEG-GAZETTE-OLD",
+      "publisher": "Department of Printing and Publications",
+      "source_type": "gazette",
+      "authority_tier": "primary_official",
+      "seeds": [
+        "https://www.dpp.gov.bd/bgpress/index.php/document/weekly_gazettes/index.html"
+      ],
+      "hosts": [
+        "www.dpp.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "gazette",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": null
+    },
+    {
+      "source_id": "LEG-SUPREME",
+      "publisher": "Supreme Court of Bangladesh",
+      "source_type": "judgment",
+      "authority_tier": "primary_official",
+      "seeds": [
+        "https://www.supremecourt.gov.bd/web/?page=judgments.php&menu=00"
+      ],
+      "hosts": [
+        "www.supremecourt.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "supreme",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": "https://www.supremecourt.gov.bd/web/?lang=&menu=11&page=contacts.php"
+    },
+    {
+      "source_id": "LEG-SCOB",
+      "publisher": "Supreme Court of Bangladesh",
+      "source_type": "law_report",
+      "authority_tier": "official_compilation",
+      "seeds": [
+        "https://www.supremecourt.gov.bd/web/?menu=10&page=bulletin.php"
+      ],
+      "hosts": [
+        "www.supremecourt.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "scob",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": "https://www.supremecourt.gov.bd/web/?lang=&menu=11&page=contacts.php"
+    },
+    {
+      "source_id": "LEG-SUBORDINATE",
+      "publisher": "Supreme Court of Bangladesh",
+      "source_type": "judgment",
+      "authority_tier": "primary_official",
+      "seeds": [
+        "https://decision.bdcourts.gov.bd/"
+      ],
+      "hosts": [
+        "decision.bdcourts.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "subordinate",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": "https://supremecourt.gov.bd/resources/contents/notice_2022117_26.pdf",
+      "contact_url": "https://www.supremecourt.gov.bd/web/?lang=&menu=11&page=contacts.php"
+    },
+    {
+      "source_id": "LEG-REPORTS",
+      "publisher": "Supreme Court of Bangladesh",
+      "source_type": "statistics",
+      "authority_tier": "official_aggregate",
+      "seeds": [
+        "https://www.supremecourt.gov.bd/web/?lang=&menu=11&notice_type=5&page=notices.php"
+      ],
+      "hosts": [
+        "www.supremecourt.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "statistics",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": "https://www.supremecourt.gov.bd/web/?lang=&menu=11&page=contacts.php"
+    },
+    {
+      "source_id": "LEG-DIRECTORY",
+      "publisher": "Bangladesh Judiciary portal",
+      "source_type": "court_directory",
+      "authority_tier": "official_guidance",
+      "seeds": [
+        "https://judiciary.gov.bd/en/menu/page/jurisdiction-of-the-court"
+      ],
+      "hosts": [
+        "judiciary.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "directory",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": null
+    },
+    {
+      "source_id": "LEG-PARLIAMENT",
+      "publisher": "Bangladesh Parliament",
+      "source_type": "legislation",
+      "authority_tier": "primary_official",
+      "seeds": [
+        "https://www.parliament.gov.bd/parliament-business/acts-of-parliament",
+        "https://www.parliament.gov.bd/parliament-business/act-order-rule"
+      ],
+      "hosts": [
+        "www.parliament.gov.bd"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "adapter": "ministry",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "permission": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "method": "public_https_get",
+        "raw_retention": false
+      },
+      "rights": {
+        "status": "needs_review",
+        "evidence": null,
+        "reviewed_at": null,
+        "expires_at": null,
+        "license": null,
+        "attribution": null,
+        "training": false,
+        "redistribution": false
+      },
+      "terms_url": null,
+      "contact_url": null
+    }
+  ]
+}

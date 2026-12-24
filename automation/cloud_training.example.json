@@ -1,0 +1,21 @@
+{
+  "status": "not_configured",
+  "automatic_training_enabled": false,
+  "provider": null,
+  "model_id": null,
+  "gpu": null,
+  "budget_limit": null,
+  "training_method": "to_be_selected",
+  "approved_dataset": null,
+  "required_gates": [
+    "editorial_and_factual_review",
+    "license_and_privacy_review",
+    "source_group_and_near_duplicate_heldout_checks",
+    "preserve_existing_train_validation_test_splits",
+    "versioned_approved_dataset",
+    "configured_cloud_trainer_and_explicit_compute_budget",
+    "evaluation_before_model_promotion"
+  ],
+  "workflow": ["collect", "stage", "review", "approve_dataset", "train_candidate", "evaluate", "approve_release"],
+  "note": "Planning template only. No trainer, scheduler, cloud API, model download or automatic deployment is configured."
+}

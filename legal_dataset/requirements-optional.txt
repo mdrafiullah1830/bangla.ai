@@ -1,0 +1,4 @@
+# Core CLI uses the Python standard library. Needed for PDF extraction and schema audit:
+pypdf==7.4.2
+jsonschema==4.26.0
+Pillow==12.3.0

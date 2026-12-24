@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "source_id",
+    "source_url",
+    "artifact_id",
+    "revision_id",
+    "manifestation_id",
+    "text",
+    "document_type",
+    "language",
+    "factual_verification",
+    "editorial_status",
+    "privacy_status",
+    "safety_status",
+    "quality_flags",
+    "excluded_from_training",
+    "segments"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "legal-v1"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "artifact_id": {
+      "type": "string"
+    },
+    "revision_id": {
+      "type": "string"
+    },
+    "manifestation_id": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "document_type": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "factual_verification": {
+      "type": "string"
+    },
+    "editorial_status": {
+      "type": "string"
+    },
+    "privacy_status": {
+      "type": "string"
+    },
+    "safety_status": {
+      "type": "string"
+    },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "excluded_from_training": {
+      "type": "boolean"
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "locator"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
