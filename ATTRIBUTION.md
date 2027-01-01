@@ -5,6 +5,8 @@
 |--------|---------|-------------|-------------------|
 | Wikipedia Bengali | CC BY-SA 3.0 | Wikimedia Foundation, Wikipedia Bengali contributors | 1,156 |
 
+Wikipedia moved to CC BY-SA 4.0 in June 2023. Rows in `training_data/wiki/` use 4.0 and name their article and revision.
+
 ## Openly licensed sources (registered, not yet collected)
 | Source | License | Attribution | Status |
 |--------|---------|-------------|--------|
