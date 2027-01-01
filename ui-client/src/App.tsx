@@ -38,7 +38,7 @@ const App = () => {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#00281d' : '#006a4e');
+      ?.setAttribute('content', theme === 'dark' ? '#03110c' : '#ffffff');
   }, [theme]);
 
   useEffect(() => {
@@ -182,7 +182,7 @@ const App = () => {
       <div className="scrim" onClick={() => setSidebarOpen(false)} />
 
       <main className={current ? 'in-chat' : 'at-home'}>
-        {!current && <Scene />}
+        {!current && <Scene theme={theme} />}
         <header>
           {!sidebarOpen && (
             <button type="button" className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="তালিকা দেখান"><Icon name="sidebar" /></button>
