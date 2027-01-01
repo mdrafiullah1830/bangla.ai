@@ -57,11 +57,13 @@ def main():
     ap.add_argument("--batch", type=int, default=1)
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--max-tokens", type=int, default=2048)
+    ap.add_argument("--eval-rows", type=int, default=100)
     ap.add_argument("--no-4bit", action="store_true")
     a = ap.parse_args()
 
     tok = AutoTokenizer.from_pretrained(a.model, revision=a.revision)
     train, valid = (load(Path(a.data) / f"{n}.jsonl", tok, a.max_tokens) for n in ("train", "valid"))
+    valid = valid[:a.eval_rows]
     gpu = torch.cuda.is_available()
     bf16 = gpu and torch.cuda.is_bf16_supported(including_emulation=False)
     kw = {"revision": a.revision, "dtype": (torch.bfloat16 if bf16 else torch.float16) if gpu else torch.float32}

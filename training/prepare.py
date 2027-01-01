@@ -11,6 +11,8 @@ a reserved group, copy a test passage or test question, or are too long.
 import argparse, collections, json, random, unicodedata
 from pathlib import Path
 
+from answer import SYSTEM
+
 
 def norm(s):
     return " ".join(unicodedata.normalize("NFC", s).split())
@@ -86,16 +88,22 @@ def main():
                 kept.append(row)
 
     # Validation is split by source group, so no article is on both sides.
+    # A split already given in the rows is kept.
     groups = sorted({str(r["split_group"]) for r in kept})
     random.Random(7).shuffle(groups)
-    valid = set(groups[:max(1, round(len(groups) * a.valid_share))]) if len(groups) > 1 else set()
+    valid = {str(r["split_group"]) for r in kept if r.get("split") == "validation"}
+    if not valid and len(groups) > 1:
+        valid = set(groups[:max(1, round(len(groups) * a.valid_share))])
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, rows in (("train", [r for r in kept if str(r["split_group"]) not in valid]),
                        ("valid", [r for r in kept if str(r["split_group"]) in valid])):
         with (out / f"{name}.jsonl").open("w", encoding="utf-8") as f:
             for r in rows:
-                f.write(json.dumps({"messages": r["messages"]}, ensure_ascii=False) + "\n")
+                msgs = r["messages"]
+                if msgs[0]["role"] != "system":  # train with the same system text the tests and app use
+                    msgs = [{"role": "system", "content": SYSTEM}] + msgs
+                f.write(json.dumps({"messages": msgs}, ensure_ascii=False) + "\n")
         print(name, len(rows))
     report = {"kept": len(kept), "dropped": collections.Counter(d["reason"] for d in dropped),
               "longest_tokens": max(lengths, default=None), "total_tokens": sum(lengths),
