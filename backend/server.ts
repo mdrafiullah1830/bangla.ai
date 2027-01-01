@@ -1,23 +1,12 @@
-import express from 'express';
-import cors from 'cors';
 import dotenv from 'dotenv';
-import chatRoute from './routes/chatRoute';
+import { createApp } from './src/app';
+import { loadKnowledge } from './src/knowledge';
 
 dotenv.config();
 
-const app = express();
 const PORT = process.env.PORT || 5001;
+const knowledge = loadKnowledge();
 
-app.use(cors());
-app.use(express.json({ limit: '1mb' }));
-
-// Routes
-app.use('/api/chat', chatRoute);
-
-app.get('/', (req, res) => {
-  res.send('BanglaBot Backend is running');
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+createApp(knowledge).listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT} with ${knowledge.size} passages`);
 });

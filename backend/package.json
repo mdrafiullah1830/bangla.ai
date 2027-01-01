@@ -6,19 +6,15 @@
   "scripts": {
     "start": "node dist/server.js",
     "dev": "ts-node-dev --respawn --transpile-only server.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "node --require ts-node/register --test test/app.test.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.2.0",
     "axios": "^1.22.0",
-    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "openai": "^4.6.1"
+    "express": "^4.19.2"
   },
   "devDependencies": {
-    "@types/axios": "^0.9.36",
-    "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
     "@types/node": "^20.14.2",
     "ts-node": "^10.9.2",

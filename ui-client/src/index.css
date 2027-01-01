@@ -154,6 +154,8 @@ main { --over: #0b2e23; --glass: rgb(255 255 255 / .78); --hair: rgb(255 255 255
 .answer { flex: 1; }
 .thinking { color: var(--soft); animation: breathe 1.4s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: .45; } }
+.sources { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 12px; font-size: .86em; color: var(--soft); }
+.sources a { color: var(--green); overflow-wrap: anywhere; }
 .actions { display: flex; margin-top: 4px; }
 .bot .actions { margin-left: -9px; }
 .edit-box { width: 100%; padding: 12px; border-radius: 22px; background: var(--tint); }

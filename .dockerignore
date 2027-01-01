@@ -1,0 +1,10 @@
+**
+!backend
+!ui-client
+!corpus/validated.jsonl
+!corpus/additions/*.jsonl
+**/node_modules
+**/dist
+**/.env
+ui-client/react-ts
+ui-client/art

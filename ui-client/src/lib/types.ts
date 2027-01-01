@@ -3,11 +3,18 @@ export interface Attachment {
   content: string;
 }
 
+export interface Source {
+  title: string;
+  url: string;
+}
+
 export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   file?: Attachment;
+  /** Articles the answer was based on. */
+  sources?: Source[];
 }
 
 export interface Chat {

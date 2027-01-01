@@ -109,6 +109,16 @@ const Thread = ({ messages, pending, error, freshId, onRevealed, onRetry, onEdit
                 {message.id === freshId
                   ? <Reveal text={message.content} onStep={follow} onDone={onRevealed} />
                   : <Markdown text={message.content} />}
+                {message.id !== freshId && message.sources && (
+                  <p className="sources">
+                    <span>সূত্র:</span>
+                    {message.sources.map(({ title, url }) => (
+                      <a key={url} href={url} target="_blank" rel="noreferrer">
+                        {title}{url.includes('wikipedia.org') && ' (উইকিপিডিয়া)'}
+                      </a>
+                    ))}
+                  </p>
+                )}
                 {message.id !== freshId && (
                   <div className="actions">
                     <CopyButton text={message.content} />
