@@ -122,8 +122,9 @@ header { display: flex; flex: none; align-items: center; gap: 4px; min-height: 6
 /* Home: one picture, and glass over it */
 main { --over: #0b2e23; --glass: rgb(255 255 255 / .78); --hair: rgb(255 255 255 / .6); --chip: rgb(255 255 255 / .38); }
 [data-theme='dark'] main { --over: #f1f6f3; --glass: rgb(16 34 27 / .66); --hair: rgb(255 255 255 / .13); --chip: rgb(255 255 255 / .08); }
-.at-home { background: #b4cec2; }
-[data-theme='dark'] .at-home { background: #04150f; }
+/* The gradients stand in for the picture while it loads. */
+.at-home { background: linear-gradient(#8fb3a5, #dfe3d8 62%, #eadbd0 72%, #a9c2b6 76%, #7f9f92); }
+[data-theme='dark'] .at-home { background: linear-gradient(#020f0b, #0d3527 45%, #2b624f 72%, #1c4a3a 76%, #03130d); }
 .scene img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 100%; }
 .at-home header { color: var(--over); }
 .home { display: flex; flex: 1; flex-direction: column; align-items: center; min-height: 0; padding: clamp(0px, 7vh, 90px) 24px 24px; overflow-y: auto; }
@@ -206,6 +207,15 @@ main { --over: #0b2e23; --glass: rgb(255 255 255 / .78); --hair: rgb(255 255 255
   .sidebar-inner { width: 100%; }
   .scrim { position: fixed; z-index: 9; inset: 0; display: block; background: rgb(0 0 0 / .4); opacity: 0; pointer-events: none; transition: opacity .3s; }
   .sidebar-open .scrim { opacity: 1; pointer-events: auto; }
+}
+
+/* Smaller windows: keep the memorial clear of the controls */
+@media (min-width: 601px) and (max-height: 840px) {
+  .home { padding-top: 0; }
+  .greeting { margin-bottom: 16px; }
+}
+@media (min-aspect-ratio: 3/4) and (max-width: 1180px) {
+  .scene img { object-position: 42% 100%; }
 }
 
 /* Phone: the question box sits under the thumb and the river fills the space above it */
