@@ -26,6 +26,9 @@ npm install
 npm run dev
 ```
 
+To try the interface without the backend or an API key, run `npm run demo` in
+`ui-client/` instead. It answers with built-in sample replies and is marked "ডেমো".
+
 Open the Vite URL shown in the frontend terminal. The Vite development server
 proxies `/api` requests to `http://localhost:5001`. Chat, Bengali browser speech
 recognition (where supported), and text file attachments up to 50 KB are
