@@ -2,7 +2,7 @@
 
 The private dataset holds this folder's scripts, train.jsonl, valid.jsonl and testset.json.
 """
-import os, subprocess, sys
+import os, socket, subprocess, sys
 from pathlib import Path
 
 SRC = next(Path("/kaggle/input").rglob("train_qlora.py")).parent
@@ -18,6 +18,13 @@ def run(*cmd, gpu="0", wait=True):
     return p
 
 
+# Kaggle silently leaves these out when the account's phone number isn't verified.
+if subprocess.run("nvidia-smi -L", shell=True).returncode:
+    raise SystemExit("no GPU in this session")
+try:
+    socket.getaddrinfo("pypi.org", 443)
+except OSError:
+    raise SystemExit("no internet in this session")
 run(PY, "-m", "pip", "install", "-q", "-U", "transformers", "peft", "accelerate", "bitsandbytes")
 # Short trial first, so a setup problem shows within minutes.
 run(PY, SRC / "train_qlora.py", "--data", SRC, "--out", OUT / "trial", "--steps", "10")
