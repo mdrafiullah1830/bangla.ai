@@ -16,3 +16,6 @@ staging/parallel/.opencode_env/
 staging/parallel/.opencode_try/
 staging/parallel/locks/
 *.log
+
+# Law rows: text is not openly licensed, so they are not published here
+/training_data/law/

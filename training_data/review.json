@@ -1,0 +1,7 @@
+{"reviewer": "Claude (AI), not a human reviewer",
+ "date": "2027-01-01",
+ "how": "Random rows read against what the question asks. Wikipedia itself was treated as the source; claims were not checked against a second source.",
+ "rounds": [
+  {"rows": 100, "misses": 11, "then": "Fixed the rules behind the misses"},
+  {"rows": 70, "misses": 9, "then": "Fixed country headings and history questions, and removed bad rows; no new sample was read after these last fixes"}],
+ "single_fact_rows": "All rows of type fact_* were read. Rows with a wrong subject were fixed or removed."}
