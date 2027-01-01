@@ -20,7 +20,8 @@ const CHUNK_CHARS = 700;
 const K1 = 1.2;
 const B = 0.6;
 const TITLE_WEIGHT = 3;
-const TITLE_BONUS = 1.5;
+const TITLE_BONUS = 0.5;
+const LEAD_BONUS = 1.2;
 export const MIN_COVERAGE = 0.75;
 
 const STOPWORDS = new Set((
@@ -54,6 +55,11 @@ export function tokenize(text: string): string[] {
 // Requests to write, translate or calculate something need no article.
 const TASK = new RegExp('(লিখে|লেখে|বানিয়ে|সাজিয়ে|তৈরি করে|করে)\\s*(দাও|দিন|দেন)|কবিতা লেখ|অনুবাদ কর|translate|write'.normalize('NFC'), 'iu');
 
+const HOME_TERMS = new Set(tokenize('বাংলা বাংলাদেশ বাংলাদেশের বাংলার'));
+
+/** Everyday names of articles that have a formal title. */
+const ALIASES: Record<string, string> = { 'বাংলাদেশের স্বাধীনতা যুদ্ধ': 'মুক্তিযুদ্ধ' };
+
 /** Groups whole sentences into passages of about CHUNK_CHARS. */
 export function chunk(text: string): string[] {
   const chunks: string[] = [];
@@ -77,7 +83,10 @@ export function chunk(text: string): string[] {
 
 export class Knowledge {
   private passages: (Source & { text: string })[] = [];
-  private titles: string[][] = [];
+  /** The names of each passage's article, as words. */
+  private titles: string[][][] = [];
+  /** Number of passages in the article, and whether this is its first one. */
+  private places: { lead: boolean; parts: number }[] = [];
   private lengths: number[] = [];
   /** term -> [passage, count, passage, count, ...] */
   private postings = new Map<string, number[]>();
@@ -85,10 +94,13 @@ export class Knowledge {
 
   constructor(articles: Article[]) {
     for (const { title, url, text } of articles) {
-      const titleTokens = tokenize(title);
-      for (const part of chunk(text)) {
+      const names = [title, ALIASES[title]].filter(Boolean).map(name => tokenize(name).filter(term => !HOME_TERMS.has(term)));
+      const titleTokens = new Set([...tokenize(title), ...names.flat()]);
+      const parts = chunk(text);
+      for (const [position, part] of parts.entries()) {
         const index = this.passages.push({ title, url, text: part }) - 1;
-        this.titles.push(titleTokens);
+        this.titles.push(names);
+        this.places.push({ lead: position === 0, parts: parts.length });
         const counts = new Map<string, number>();
         const tokens = tokenize(part);
         for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1);
@@ -120,10 +132,12 @@ export class Knowledge {
     const terms = [...new Set(tokenize(question))];
     if (!terms.length || !this.size) return [];
     const scores = new Map<number, { score: number; matched: number }>();
+    const weights = new Map<string, number>();
     let total = 0;
     for (const term of terms) {
       const list = this.postings.get(term) ?? [];
       const idf = this.idf(list.length / 2);
+      weights.set(term, idf);
       total += idf;
       for (let i = 0; i < list.length; i += 2) {
         const count = list[i + 1];
@@ -134,10 +148,14 @@ export class Knowledge {
         scores.set(list[i], entry);
       }
     }
-    // An article whose whole title is in the question is usually the one asked about.
+    // An article whose whole title is in the question is usually the one asked about. People leave
+    // out "Bangla" and "Bangladesh". Among such articles, the longer one is usually the main one.
     for (const [index, entry] of scores) {
-      const title = this.titles[index];
-      if (title.length && title.every(term => terms.includes(term))) entry.score *= TITLE_BONUS;
+      const name = this.titles[index].find(words => words.length && words.every(term => weights.has(term)));
+      if (!name) continue;
+      const share = name.reduce((sum, term) => sum + weights.get(term)!, 0) / total;
+      const { lead, parts } = this.places[index];
+      entry.score *= (1 + share * (TITLE_BONUS + 0.1 * Math.log2(parts))) * (lead ? LEAD_BONUS : 1);
     }
     const ranked = [...scores].sort((a, b) => b[1].score - a[1].score).slice(0, limit);
     const best = ranked[0]?.[1].score ?? 0;

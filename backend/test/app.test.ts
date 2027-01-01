@@ -69,6 +69,15 @@ test('searches a short follow-up together with the question before it', async ()
   assert.equal((await response.json()).sources[0].title, 'পদ্মা সেতু');
 });
 
+test('ranks the main article above side articles that share its words', () => {
+  const sentences = 'এই আন্দোলন ১৯৫২ সালে চূড়ান্ত রূপ নেয়। '.repeat(60);
+  const articles = new Knowledge([
+    { title: 'ভাষা আন্দোলন বিষয়ক গ্রন্থ', url: 'https://example.org/books', text: 'ভাষা আন্দোলন নিয়ে বহু গ্রন্থ আছে।' },
+    { title: 'বাংলা ভাষা আন্দোলন', url: 'https://example.org/main', text: `বাংলা ভাষা আন্দোলন একটি রাজনৈতিক আন্দোলন। ${sentences}` },
+  ]);
+  assert.equal(articles.search('ভাষা আন্দোলন কেন হয়েছিল?')[0].title, 'বাংলা ভাষা আন্দোলন');
+});
+
 test('uses an attached file instead of articles', async () => {
   const response = await ask(await startApp(), [user('পদ্মা সেতুর দৈর্ঘ্য কত?')], { file: { name: 'a.txt', content: 'ফাইলের লেখা' } });
   assert.deepEqual((await response.json()).sources, []);
