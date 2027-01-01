@@ -1,7 +1,23 @@
-{"reviewer": "Claude (AI), not a human reviewer",
+{
+ "reviewer": "Claude (AI), not a human reviewer",
  "date": "2027-01-01",
  "how": "Random rows read against what the question asks. Wikipedia itself was treated as the source; claims were not checked against a second source.",
  "rounds": [
-  {"rows": 100, "misses": 11, "then": "Fixed the rules behind the misses"},
-  {"rows": 70, "misses": 9, "then": "Fixed country headings and history questions, and removed bad rows; no new sample was read after these last fixes"}],
- "single_fact_rows": "All rows of type fact_* were read. Rows with a wrong subject were fixed or removed."}
+  {
+   "rows": 100,
+   "misses": 11,
+   "then": "Fixed the rules behind the misses"
+  },
+  {
+   "rows": 70,
+   "misses": 9,
+   "then": "Fixed country headings and history questions, and removed bad rows"
+  },
+  {
+   "rows": 56,
+   "misses": 3,
+   "then": "Read after all rule changes, on the set that includes the 2023 articles. Rows of type not_in_passage were sampled separately (24 read; one wrong kind of question and awkward place endings, both fixed)"
+  }
+ ],
+ "single_fact_rows": "All rows of type fact_* were read before the 2023 articles were added. Rows with a wrong subject were fixed or removed."
+}

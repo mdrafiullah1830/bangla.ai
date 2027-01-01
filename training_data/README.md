@@ -23,6 +23,8 @@ python3 scripts/check_training_data.py
 - `rejected.json` lists sentences removed after reading.
 - Statements about who holds an office now, rates without a year, and medical treatment sections are left out.
 
+- `corpus/additions/` adds 228 hand-picked articles on thin topics, such as climate and disasters, from Wikimedia's own dataset copy of 1 November 2023 (`scripts/add_wikipedia_articles.py`, titles in `picked_titles.json`), plus a few media literacy articles.
+
 ## Licence
 
 Text comes from Bengali Wikipedia under CC BY-SA 4.0 (edits before June 2023 were made under 3.0). Keep the attribution and source link of each row, and share adapted data under the same licence.
@@ -31,7 +33,8 @@ Law text is not included. Bangladeshi Acts are government works under the Copyri
 
 ## Known limits
 
-- `review.json` records the review. It was done by Claude, not a person: 11 of 100 random rows missed, then 9 of 70 after fixes. Those patterns were fixed too, but no new sample was read afterwards.
+- `review.json` records the review. It was done by Claude, not a person: 11 of 100 random rows missed, then 9 of 70, then 3 of 56 after the last fixes.
 - Facts match Wikipedia, but were not checked against a second source.
-- Topic T43 (climate and disasters) has no rows. T22, T26 and T47 have fewer than 10.
+- Scholarships (T26) is still thin. Row counts per topic are in `wiki/report.json`.
+- Articles in the 2023 copy may be out of date.
 - Census figures are often from 2011.
