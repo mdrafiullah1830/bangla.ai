@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Composer from './components/Composer';
 import Home from './components/Home';
 import Icon from './components/Icon';
-import Scene, { timeOfDay } from './components/Scene';
+import Scene from './components/Scene';
 import Sidebar from './components/Sidebar';
 import Thread from './components/Thread';
 import { askBot, IS_DEMO } from './lib/api';
@@ -32,14 +32,13 @@ const App = () => {
 
   const current = chats.find(chat => chat.id === currentId);
   const pending = currentId !== null && pendingIds.includes(currentId);
-  const time = theme === 'dark' ? 'night' : timeOfDay(hour);
 
   useEffect(() => saveChats(chats), [chats]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#121314' : '#ffffff');
+      ?.setAttribute('content', theme === 'dark' ? '#00281d' : '#006a4e');
   }, [theme]);
 
   useEffect(() => {
@@ -182,7 +181,7 @@ const App = () => {
       />
       <div className="scrim" onClick={() => setSidebarOpen(false)} />
 
-      <main className={current ? 'in-chat' : 'at-home'} data-time={time}>
+      <main className={current ? 'in-chat' : 'at-home'}>
         {!current && <Scene />}
         <header>
           {!sidebarOpen && (

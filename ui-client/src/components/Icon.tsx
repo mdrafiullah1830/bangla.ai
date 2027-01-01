@@ -25,13 +25,13 @@ const Icon = ({ name }: { name: IconName }) => (
   </svg>
 );
 
-/** The letter ব hanging from its matra, the headline stroke that joins Bengali letters. */
+/** The red disc of the flag, with the letter ব hanging from its matra. */
 export const Mark = ({ thinking = false }: { thinking?: boolean }) => (
   <svg className={`mark ${thinking ? 'is-thinking' : ''}`} viewBox="0 0 32 32" aria-hidden="true">
-    <rect width="32" height="32" rx="9" />
-    <path pathLength="1" d="M0 9h32" />
-    <path pathLength="1" d="M22 9v17" />
-    <path pathLength="1" d="M22 11.500 9 18l13 6.500" />
+    <circle cx="16" cy="16" r="16" />
+    <path pathLength="1" d="M0 10.500h32" />
+    <path pathLength="1" d="M20.500 10.500v14" />
+    <path pathLength="1" d="M20.500 13 10 18.200l10.500 5.200" />
   </svg>
 );
 
