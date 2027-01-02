@@ -40,7 +40,7 @@ available. The backend does not train a model.
 2. Up to two passages go to the model with the question, in the same form the model is trained on (`backend/src/prompt.ts`).
 3. The page shows links to the articles under the answer.
 
-`BANGLABOT_ENDPOINT` points to BanglaBot's own model on any server with an OpenAI-style chat API (vLLM, llama.cpp, Ollama). Without it, GPT answers. `cd backend && npm test` runs the tests.
+`BANGLABOT_ENDPOINT` points to BanglaBot's own model on any server with an OpenAI-style chat API (vLLM, llama.cpp, Ollama). Do not use llama-cpp-python 0.3.38: it was seen to drop long Bangla words, which can reverse a sentence. Without an own model, GPT answers. `cd backend && npm test` runs the tests.
 
 ### Putting it online
 

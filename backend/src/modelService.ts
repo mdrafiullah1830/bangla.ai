@@ -5,6 +5,8 @@ interface ModelConfig {
   url: string;
   model: string;
   key?: string;
+  /** Extra request fields that only the own model's server understands. */
+  extra?: object;
 }
 
 /** BanglaBot's own model when its address is set, otherwise GPT. Null when neither is set up. */
@@ -15,6 +17,8 @@ export function modelConfig(): ModelConfig | null {
       url: own,
       model: process.env.BANGLABOT_MODEL || 'banglabot',
       key: process.env.BANGLABOT_API_KEY || undefined,
+      // The model is tested without a thinking step. vLLM and llama.cpp read this field.
+      extra: { chat_template_kwargs: { enable_thinking: false } },
     };
   }
   if (!process.env.GPT_API_KEY) return null;
@@ -34,6 +38,7 @@ export async function callModel(config: ModelConfig, system: string, messages: C
       messages: [{ role: 'system', content: system }, ...messages],
       temperature: 0.3,
       max_tokens: Number(process.env.MAX_ANSWER_TOKENS) || 1000,
+      ...config.extra,
     },
     {
       headers: config.key ? { Authorization: `Bearer ${config.key}` } : {},

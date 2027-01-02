@@ -91,9 +91,11 @@ test('prefers the own model, falls back to GPT, and says when neither is set', a
   await ask(url, [user('হ্যালো')]);
   assert.equal(seen.body.model, 'banglabot');
   assert.equal(seen.headers.authorization, undefined);
+  assert.deepEqual(seen.body.chat_template_kwargs, { enable_thinking: false });
   delete process.env.BANGLABOT_ENDPOINT;
   await ask(url, [user('হ্যালো')]);
   assert.equal(seen.headers.authorization, 'Bearer secret');
+  assert.equal(seen.body.chat_template_kwargs, undefined);
   delete process.env.GPT_API_KEY;
   assert.equal((await ask(url, [user('হ্যালো')])).status, 503);
 });
