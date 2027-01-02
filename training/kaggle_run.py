@@ -27,10 +27,11 @@ except OSError:
     raise SystemExit("no internet in this session")
 run(PY, "-m", "pip", "install", "-q", "-U", "transformers", "peft", "accelerate", "bitsandbytes")
 # Short trial first, so a setup problem shows within minutes.
-run(PY, SRC / "train_qlora.py", "--data", SRC, "--out", "/tmp/trial", "--steps", "2", "--eval-rows", "2")
+run(PY, SRC / "train_qlora.py", *MODEL, "--data", SRC, "--out", "/tmp/trial", "--steps", "2", "--eval-rows", "2")
 # Two learning rates, one per GPU. Pick by validation loss, not by the test questions.
 TESTS = SRC / "testset.json"
-RUNS = {"a": ("0", "1e-4"), "b": ("1", "2e-4")}
+RUNS = {"a": ("0", "1e-4"), "b": ("1", "5e-5")}
+MODEL = ("--model", "google/gemma-4-E4B-it")
 
 
 def both(make):
@@ -39,16 +40,16 @@ def both(make):
         raise SystemExit("failed")
 
 
-both(lambda n, lr: (PY, SRC / "train_qlora.py", "--data", SRC, "--out", f"/tmp/{n}", "--lr", lr,
-                    "--epochs", "4", "--eval-every", "18"))
+both(lambda n, lr: (PY, SRC / "train_qlora.py", *MODEL, "--data", SRC, "--out", f"/tmp/{n}", "--lr", lr,
+                    "--epochs", "3", "--eval-every", "14"))
 for n in RUNS:
     shutil.copytree(f"/tmp/{n}/final", OUT / f"adapter-{n}")
-both(lambda n, lr: (PY, SRC / "answer.py", "--tests", TESTS, "--out", OUT / f"tuned-{n}.jsonl",
+both(lambda n, lr: (PY, SRC / "answer.py", *MODEL, "--four-bit", "--tests", TESTS, "--out", OUT / f"tuned-{n}.jsonl",
                     "--adapter", OUT / f"adapter-{n}"))
 base = SRC / "base.jsonl"  # answers of the ready-made model, saved by an earlier run
 if not base.exists():
     base = OUT / "base.jsonl"
-    run(PY, SRC / "answer.py", "--tests", TESTS, "--out", base)
+    run(PY, SRC / "answer.py", *MODEL, "--four-bit", "--tests", TESTS, "--out", base)
 run(PY, SRC / "score.py", "--tests", TESTS, base, *(OUT / f"tuned-{n}.jsonl" for n in RUNS))
 # Answers also go to the log, which can be read without downloading files.
 for n in RUNS:

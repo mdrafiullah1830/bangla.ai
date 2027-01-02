@@ -25,6 +25,7 @@ def main():
     ap.add_argument("--model", default="Qwen/Qwen3-4B-Instruct-2507")
     ap.add_argument("--adapter")
     ap.add_argument("--url")
+    ap.add_argument("--four-bit", action="store_true", help="for models that don't fit the GPU in 16-bit")
     ap.add_argument("--max-new", type=int, default=400)
     ap.add_argument("--limit", type=int)
     a = ap.parse_args()
@@ -44,14 +45,24 @@ def main():
         from transformers import AutoModelForCausalLM, AutoTokenizer
         tok = AutoTokenizer.from_pretrained(a.model)
         gpu = torch.cuda.is_available()
-        model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if gpu else torch.float32)
+        # Gemma overflows in fp16, so it runs in bf16 (the T4 emulates it).
+        half = torch.bfloat16 if "gemma" in a.model.lower() else torch.float16
+        kw = {"dtype": half if gpu else torch.float32}
+        if a.four_bit:
+            from transformers import BitsAndBytesConfig
+            kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                                           bnb_4bit_compute_dtype=half)
+            kw["device_map"] = {"": 0}
+        model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
         if a.adapter:
             from peft import PeftModel
             model = PeftModel.from_pretrained(model, a.adapter)
-        model = model.to("cuda" if gpu else "cpu").eval()
+        if not a.four_bit:
+            model = model.to("cuda" if gpu else "cpu")
+        model.eval()
 
         def ask(t):
-            x = tok.apply_chat_template(messages(t), add_generation_prompt=True, return_tensors="pt",
+            x = tok.apply_chat_template(messages(t), add_generation_prompt=True, enable_thinking=False, return_tensors="pt",
                                         return_dict=True).to(model.device)
             with torch.no_grad():
                 y = model.generate(**x, max_new_tokens=a.max_new, do_sample=False)

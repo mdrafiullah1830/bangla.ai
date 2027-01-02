@@ -10,7 +10,7 @@ from pathlib import Path
 
 import torch
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig,
+from transformers import (AutoConfig, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig,
                           Trainer, TrainingArguments)
 from transformers.trainer_utils import get_last_checkpoint
 
@@ -66,7 +66,9 @@ def main():
     train, valid = (load(Path(a.data) / f"{n}.jsonl", tok, a.max_tokens) for n in ("train", "valid"))
     valid = valid[:a.eval_rows]
     gpu = torch.cuda.is_available()
-    bf16 = gpu and torch.cuda.is_bf16_supported(including_emulation=False)
+    # Gemma overflows in fp16, so it uses bf16 even where the GPU only emulates it (T4).
+    gemma = "gemma" in AutoConfig.from_pretrained(a.model, revision=a.revision).model_type
+    bf16 = gpu and (gemma or torch.cuda.is_bf16_supported(including_emulation=False))
     kw = {"revision": a.revision, "dtype": (torch.bfloat16 if bf16 else torch.float16) if gpu else torch.float32}
     if not a.no_4bit:
         kw["quantization_config"] = BitsAndBytesConfig(
@@ -75,11 +77,16 @@ def main():
         kw["device_map"] = {"": 0}
     model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
     model.config.use_cache = False
-    if not a.no_4bit:
+    if gemma:  # the usual helper would turn Gemma's 6 GB embedding table into 12 GB
+        for p in model.parameters():
+            p.requires_grad = False
+        model.enable_input_require_grads()
+    elif not a.no_4bit:
         model = prepare_model_for_kbit_training(model)
     model = get_peft_model(model, LoraConfig(
         r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+        # text layers only, in case the model also has vision or audio parts
+        target_modules=r"^(?!.*(vision|audio)).*\.(q|k|v|o|gate|up|down)_proj$"))
     for p in model.parameters():  # fp16 loss scaling needs full-precision trainable weights
         if p.requires_grad:
             p.data = p.data.float()
@@ -88,7 +95,7 @@ def main():
     args = TrainingArguments(
         output_dir=a.out, num_train_epochs=a.epochs, max_steps=a.steps, learning_rate=a.lr,
         per_device_train_batch_size=a.batch, per_device_eval_batch_size=1,
-        gradient_accumulation_steps=a.accum, gradient_checkpointing=gpu,
+        gradient_accumulation_steps=a.accum, gradient_checkpointing=gpu, gradient_checkpointing_kwargs={"use_reentrant": False},
         lr_scheduler_type="cosine", warmup_steps=10, max_grad_norm=1.0,
         logging_steps=5, eval_strategy="steps" if valid else "no", eval_steps=a.eval_every,
         save_steps=a.eval_every, save_total_limit=3, bf16=bf16, fp16=gpu and not bf16,
