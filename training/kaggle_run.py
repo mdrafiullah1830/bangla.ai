@@ -31,7 +31,7 @@ run(PY, "-m", "pip", "install", "-q", "-U", "transformers", "peft", "accelerate"
 run(PY, SRC / "train_qlora.py", *MODEL, "--data", SRC, "--out", "/tmp/trial", "--steps", "2", "--eval-rows", "2")
 # Two learning rates, one per GPU. Pick by validation loss, not by the test questions.
 TESTS = SRC / "testset.json"
-RUNS = {"a": ("0", "1e-4"), "b": ("1", "5e-5")}
+RUNS = {"a": ("0", "5e-5"), "b": ("1", "2.5e-5")}
 
 
 def both(make):
@@ -52,6 +52,6 @@ if not base.exists():
     run(PY, SRC / "answer.py", *MODEL, "--four-bit", "--tests", TESTS, "--out", base)
 run(PY, SRC / "score.py", "--tests", TESTS, base, *(OUT / f"tuned-{n}.jsonl" for n in RUNS))
 # Answers also go to the log, which can be read without downloading files.
-for n in RUNS:
-    for line in (OUT / f"tuned-{n}.jsonl").read_text("utf-8").splitlines():
+for n, path in {"base": base, **{n: OUT / f"tuned-{n}.jsonl" for n in RUNS}}.items():
+    for line in path.read_text("utf-8").splitlines():
         print(f"@@{n}\t{line}")
