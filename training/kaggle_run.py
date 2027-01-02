@@ -1,8 +1,8 @@
-"""Runs on a Kaggle T4 x2 notebook: trial, ready-made answers, full fine-tune, tuned answers, scores.
+"""Runs on a Kaggle T4 x2 notebook: trial, two fine-tunes, answers, scores.
 
 The private dataset holds this folder's scripts, train.jsonl, valid.jsonl and testset.json.
 """
-import os, socket, subprocess, sys
+import os, shutil, socket, subprocess, sys
 from pathlib import Path
 
 SRC = next(Path("/kaggle/input").rglob("train_qlora.py")).parent
@@ -27,12 +27,30 @@ except OSError:
     raise SystemExit("no internet in this session")
 run(PY, "-m", "pip", "install", "-q", "-U", "transformers", "peft", "accelerate", "bitsandbytes")
 # Short trial first, so a setup problem shows within minutes.
-run(PY, SRC / "train_qlora.py", "--data", SRC, "--out", OUT / "trial", "--steps", "10")
-# The ready-made model answers on the second GPU while the first one trains.
-base = run(PY, SRC / "answer.py", "--tests", SRC / "testset.json", "--out", OUT / "base.jsonl", gpu="1", wait=False)
-run(PY, SRC / "train_qlora.py", "--data", SRC, "--out", OUT / "adapter")
-run(PY, SRC / "answer.py", "--tests", SRC / "testset.json", "--out", OUT / "tuned.jsonl",
-    "--adapter", OUT / "adapter" / "final")
-if base.wait():
-    raise SystemExit("failed: ready-made answers")
-run(PY, SRC / "score.py", "--tests", SRC / "testset.json", OUT / "base.jsonl", OUT / "tuned.jsonl")
+run(PY, SRC / "train_qlora.py", "--data", SRC, "--out", "/tmp/trial", "--steps", "2", "--eval-rows", "2")
+# Two learning rates, one per GPU. Pick by validation loss, not by the test questions.
+TESTS = SRC / "testset.json"
+RUNS = {"a": ("0", "1e-4"), "b": ("1", "2e-4")}
+
+
+def both(make):
+    jobs = [run(*make(name, lr), gpu=gpu, wait=False) for name, (gpu, lr) in RUNS.items()]
+    if any([j.wait() for j in jobs]):
+        raise SystemExit("failed")
+
+
+both(lambda n, lr: (PY, SRC / "train_qlora.py", "--data", SRC, "--out", f"/tmp/{n}", "--lr", lr,
+                    "--epochs", "4", "--eval-every", "18"))
+for n in RUNS:
+    shutil.copytree(f"/tmp/{n}/final", OUT / f"adapter-{n}")
+both(lambda n, lr: (PY, SRC / "answer.py", "--tests", TESTS, "--out", OUT / f"tuned-{n}.jsonl",
+                    "--adapter", OUT / f"adapter-{n}"))
+base = SRC / "base.jsonl"  # answers of the ready-made model, saved by an earlier run
+if not base.exists():
+    base = OUT / "base.jsonl"
+    run(PY, SRC / "answer.py", "--tests", TESTS, "--out", base)
+run(PY, SRC / "score.py", "--tests", TESTS, base, *(OUT / f"tuned-{n}.jsonl" for n in RUNS))
+# Answers also go to the log, which can be read without downloading files.
+for n in RUNS:
+    for line in (OUT / f"tuned-{n}.jsonl").read_text("utf-8").splitlines():
+        print(f"@@{n}\t{line}")

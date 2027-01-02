@@ -58,6 +58,7 @@ def main():
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--eval-rows", type=int, default=100)
+    ap.add_argument("--eval-every", type=int, default=50)
     ap.add_argument("--no-4bit", action="store_true")
     a = ap.parse_args()
 
@@ -89,8 +90,8 @@ def main():
         per_device_train_batch_size=a.batch, per_device_eval_batch_size=1,
         gradient_accumulation_steps=a.accum, gradient_checkpointing=gpu,
         lr_scheduler_type="cosine", warmup_steps=10, max_grad_norm=1.0,
-        logging_steps=5, eval_strategy="steps" if valid else "no", eval_steps=50,
-        save_steps=50, save_total_limit=3, bf16=bf16, fp16=gpu and not bf16,
+        logging_steps=5, eval_strategy="steps" if valid else "no", eval_steps=a.eval_every,
+        save_steps=a.eval_every, save_total_limit=3, bf16=bf16, fp16=gpu and not bf16,
         load_best_model_at_end=bool(valid) and a.steps < 0, metric_for_best_model="eval_loss",
         remove_unused_columns=False, report_to=[], seed=7)
     trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=valid or None,
@@ -100,7 +101,7 @@ def main():
     trainer.save_model(final)
     tok.save_pretrained(final)
     (final / "run.json").write_text(json.dumps({**vars(a), "log": trainer.state.log_history}, indent=1))
-    print("saved", final)
+    print("saved", final, "best valid loss", trainer.state.best_metric)
 
 
 if __name__ == "__main__":
