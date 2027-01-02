@@ -1,5 +1,8 @@
 import { Request, Response } from 'express';
-import { callGpt } from './gptService';
+import { Passage, tokenize } from './knowledge';
+import { callModel, modelConfig } from './modelService';
+import { SYSTEM_PROMPT, withPassages } from './prompt';
+import { Retriever } from './retriever';
 import { ChatMessage } from './types';
 
 const MAX_MESSAGES = 50;
@@ -8,7 +11,6 @@ const MAX_CONVERSATION_LENGTH = 100_000;
 const MAX_FILE_LENGTH = 50_000;
 
 interface ChatRequestBody {
-  model?: unknown;
   messages?: unknown;
   file?: unknown;
 }
@@ -37,13 +39,18 @@ function isUploadedTextFile(value: unknown): value is UploadedTextFile {
     && file.content.length <= MAX_FILE_LENGTH;
 }
 
-export const handleChat = async (req: Request, res: Response) => {
-  const body = req.body as ChatRequestBody;
-  if (!body || body.model !== 'gpt') {
-    return res.status(400).json({ error: 'শুধু GPT মডেলটি বর্তমানে সমর্থিত।' });
-  }
+/** Finds passages for the last question. A short follow-up is searched with the question before it. */
+export async function findPassages(retriever: Retriever, questions: string[]): Promise<Passage[]> {
+  const last = questions[questions.length - 1];
+  const words = tokenize(retriever.knowledge.inBangla(last)).length;
+  const found = await retriever.search(last);
+  if (found.length || questions.length < 2 || words === 0 || words > 3) return found;
+  return retriever.search(`${questions[questions.length - 2]} ${last}`);
+}
 
-  if (!Array.isArray(body.messages)
+export const createChatHandler = (retriever: Retriever) => async (req: Request, res: Response) => {
+  const body = req.body as ChatRequestBody;
+  if (!Array.isArray(body?.messages)
     || body.messages.length === 0
     || body.messages.length > MAX_MESSAGES
     || !body.messages.every(isChatMessage)) {
@@ -55,38 +62,40 @@ export const handleChat = async (req: Request, res: Response) => {
   if (totalLength > MAX_CONVERSATION_LENGTH) {
     return res.status(413).json({ error: 'কথোপকথনটি অনেক বড়। নতুন চ্যাট শুরু করুন।' });
   }
-  if (!messages.some(message => message.role === 'user')) {
-    return res.status(400).json({ error: 'একটি user বার্তা প্রয়োজন।' });
+  const last = messages[messages.length - 1];
+  if (last.role !== 'user') {
+    return res.status(400).json({ error: 'শেষ বার্তাটি ব্যবহারকারীর হতে হবে।' });
   }
 
-  let promptMessages = messages;
+  const config = modelConfig();
+  if (!config) {
+    return res.status(503).json({ error: 'সার্ভারে কোনো মডেল যুক্ত করা নেই। BANGLABOT_ENDPOINT অথবা GPT_API_KEY দিন।' });
+  }
+
+  let passages: Passage[] = [];
+  let content = last.content;
   if (body.file !== undefined) {
     if (!isUploadedTextFile(body.file)) {
       return res.status(400).json({ error: 'শুধু ৫০,০০০ অক্ষরের মধ্যে টেক্সট ফাইল দেওয়া যাবে।' });
     }
 
-    let lastUserIndex = -1;
-    for (let index = messages.length - 1; index >= 0; index -= 1) {
-      if (messages[index].role === 'user') {
-        lastUserIndex = index;
-        break;
-      }
-    }
-
-    promptMessages = messages.map(message => ({ ...message }));
-    promptMessages[lastUserIndex].content +=
-      `\n\nসংযুক্ত টেক্সট ফাইল (${body.file.name}):\n${body.file.content}`;
-  }
-
-  if (!process.env.GPT_API_KEY) {
-    return res.status(503).json({ error: 'সার্ভারে GPT_API_KEY কনফিগার করা নেই।' });
+    content += `\n\nলেখা:\n${body.file.name}: ${body.file.content}`;
+  } else {
+    const questions = messages.filter(({ role }) => role === 'user').map(message => message.content);
+    passages = await findPassages(retriever, questions).catch(error => {
+      console.error('Search error:', error instanceof Error ? error.message : 'unknown');
+      return [];
+    });
+    content = withPassages(content, passages);
   }
 
   try {
-    const gptResponse = await callGpt(promptMessages);
-    return res.json({ text: gptResponse.text });
+    const text = await callModel(config, SYSTEM_PROMPT, [...messages.slice(0, -1), { role: 'user', content }]);
+    const sources = [...new Map(passages.map(({ title, url }) => [url, { title, url }])).values()];
+    return res.json({ text, sources });
   } catch (error) {
-    console.error('Chat service error:', error);
-    return res.status(502).json({ error: 'GPT সার্ভিস থেকে উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করুন।' });
+    // The full error object holds the API key, so only its message is logged.
+    console.error('Chat service error:', error instanceof Error ? error.message : 'unknown');
+    return res.status(502).json({ error: 'মডেল থেকে উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করুন।' });
   }
 };

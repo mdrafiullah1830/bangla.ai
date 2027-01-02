@@ -86,8 +86,8 @@ const App = () => {
     setPendingIds(ids => [...ids, chatId]);
     setErrors(({ [chatId]: _old, ...rest }) => rest);
     try {
-      const text = await askBot(messages, controller.signal);
-      const answer: Message = { id: newId(), role: 'assistant', content: text };
+      const { text, sources } = await askBot(messages, controller.signal);
+      const answer: Message = { id: newId(), role: 'assistant', content: text, ...(sources.length ? { sources } : {}) };
       setChats(all => all.map(chat => chat.id === chatId
         ? { ...chat, updatedAt: Date.now(), messages: [...messages, answer] }
         : chat));

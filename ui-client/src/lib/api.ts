@@ -1,5 +1,5 @@
 import { demoReply } from './demo';
-import { Message } from './types';
+import { Message, Source } from './types';
 
 export const IS_DEMO = import.meta.env.MODE === 'demo';
 
@@ -27,11 +27,11 @@ export function buildRequest(messages: Message[]) {
     history.unshift({ role, content: full });
   }
 
-  return { model: 'gpt', messages: history, ...(file ? { file } : {}) };
+  return { messages: history, ...(file ? { file } : {}) };
 }
 
-export async function askBot(messages: Message[], signal: AbortSignal): Promise<string> {
-  if (IS_DEMO) return demoReply(messages[messages.length - 1].content, signal);
+export async function askBot(messages: Message[], signal: AbortSignal): Promise<{ text: string; sources: Source[] }> {
+  if (IS_DEMO) return { text: await demoReply(messages[messages.length - 1].content, signal), sources: [] };
 
   let response: Response;
   try {
@@ -46,11 +46,11 @@ export async function askBot(messages: Message[], signal: AbortSignal): Promise<
     throw new Error('সার্ভারে পৌঁছানো যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
   }
 
-  const data = await response.json().catch(() => null) as { text?: string; error?: string } | null;
+  const data = await response.json().catch(() => null) as { text?: string; error?: string; sources?: Source[] } | null;
   if (!response.ok) {
     throw new Error(data?.error || 'সার্ভার সাড়া দিচ্ছে না। ব্যাকএন্ড চালু আছে কি না দেখুন।');
   }
   const text = data?.text?.trim();
   if (!text) throw new Error('সার্ভার থেকে উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।');
-  return text;
+  return { text, sources: (data?.sources ?? []).filter(({ url }) => /^https?:\/\//.test(url)) };
 }

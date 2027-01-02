@@ -12,7 +12,7 @@ Hardware: MacBook M1, minimal budget. Two separate free local Constitution QLoRA
 
 The React chat client is in `ui-client/`; the Express API is in `backend/`.
 For local development, create `backend/.env` from `.env.example` and set
-`GPT_API_KEY`. Then run the backend and frontend in separate terminals:
+`GPT_API_KEY` or `BANGLABOT_ENDPOINT`. Then run the backend and frontend in separate terminals:
 
 ```sh
 cd backend
@@ -32,7 +32,37 @@ To try the interface without the backend or an API key, run `npm run demo` in
 Open the Vite URL shown in the frontend terminal. The Vite development server
 proxies `/api` requests to `http://localhost:5001`. Chat, Bengali browser speech
 recognition (where supported), and text file attachments up to 50 KB are
-available. The backend currently supports GPT only; it does not train a model.
+available. The backend does not train a model.
+
+### How an answer is made
+
+1. `backend/src/knowledge.ts` searches the collected articles (`corpus/validated.jsonl` and, when present, `corpus/additions/`) for the question. Small talk, writing tasks and weak matches get no article.
+2. Up to three passages go to the model with the question, in the same form the model is trained on (`backend/src/prompt.ts`).
+3. The page shows links to the articles under the answer.
+
+`BANGLABOT_ENDPOINT` points to BanglaBot's own model on any server with an OpenAI-style chat API (vLLM, llama.cpp, Ollama). Do not use llama-cpp-python 0.3.38: it was seen to drop long Bangla words, which can reverse a sentence. Without an own model, GPT answers. `cd backend && npm test` runs the tests.
+
+Questions typed in English letters ("padma setur doirgho koto?") are matched to Bangla words first. With `SEMANTIC_DIR` set, search also compares meaning with `multilingual-e5-small` (MIT, 118 MB); the first start reads every article and takes several minutes.
+
+### Running everything on your own computer
+With `llama-server` (llama.cpp) and a `.gguf` model file:
+
+```bash
+MODEL_FILE=/path/to/model.gguf scripts/run_local.sh
+```
+
+Then open http://localhost:5001. `LAW_DIR` can point to a `staging/` folder with law text, which is not in this repository.
+
+### Putting it online
+
+The `Dockerfile` builds one image with the page, the API and the articles (about 200 MB of memory):
+
+```sh
+docker build -t banglabot .
+docker run -p 5001:5001 --env-file backend/.env banglabot
+```
+
+The model itself runs elsewhere. Set `TRUST_PROXY=1` behind a host's proxy, and choose `REQUESTS_PER_MINUTE` and `REQUESTS_PER_DAY` to cap the cost. The counts are in memory, so they restart with the server.
 
 ## Directory Structure
 ```
