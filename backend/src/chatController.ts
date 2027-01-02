@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
-import { Knowledge, Passage, tokenize } from './knowledge';
+import { Passage, tokenize } from './knowledge';
 import { callModel, modelConfig } from './modelService';
 import { SYSTEM_PROMPT, withPassages } from './prompt';
+import { Retriever } from './retriever';
 import { ChatMessage } from './types';
 
 const MAX_MESSAGES = 50;
@@ -39,14 +40,15 @@ function isUploadedTextFile(value: unknown): value is UploadedTextFile {
 }
 
 /** Finds passages for the last question. A short follow-up is searched with the question before it. */
-export function findPassages(knowledge: Knowledge, questions: string[]): Passage[] {
+export async function findPassages(retriever: Retriever, questions: string[]): Promise<Passage[]> {
   const last = questions[questions.length - 1];
-  const found = knowledge.search(last);
-  if (found.length || questions.length < 2 || tokenize(last).length === 0 || tokenize(last).length > 3) return found;
-  return knowledge.search(`${questions[questions.length - 2]} ${last}`);
+  const words = tokenize(retriever.knowledge.inBangla(last)).length;
+  const found = await retriever.search(last);
+  if (found.length || questions.length < 2 || words === 0 || words > 3) return found;
+  return retriever.search(`${questions[questions.length - 2]} ${last}`);
 }
 
-export const createChatHandler = (knowledge: Knowledge) => async (req: Request, res: Response) => {
+export const createChatHandler = (retriever: Retriever) => async (req: Request, res: Response) => {
   const body = req.body as ChatRequestBody;
   if (!Array.isArray(body?.messages)
     || body.messages.length === 0
@@ -79,7 +81,11 @@ export const createChatHandler = (knowledge: Knowledge) => async (req: Request, 
 
     content += `\n\nলেখা:\n${body.file.name}: ${body.file.content}`;
   } else {
-    passages = findPassages(knowledge, messages.filter(({ role }) => role === 'user').map(message => message.content));
+    const questions = messages.filter(({ role }) => role === 'user').map(message => message.content);
+    passages = await findPassages(retriever, questions).catch(error => {
+      console.error('Search error:', error instanceof Error ? error.message : 'unknown');
+      return [];
+    });
     content = withPassages(content, passages);
   }
 

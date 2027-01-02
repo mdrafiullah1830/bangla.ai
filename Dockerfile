@@ -6,7 +6,7 @@ COPY backend/package*.json backend/
 RUN npm ci --prefix ui-client && npm ci --prefix backend
 COPY ui-client ui-client
 COPY backend backend
-RUN npm run build --prefix ui-client && npm run build --prefix backend && npm prune --omit=dev --prefix backend
+RUN npm run build --prefix ui-client && npm run build --prefix backend && npm prune --omit=dev --omit=optional --prefix backend
 
 FROM node:22-slim
 ENV NODE_ENV=production

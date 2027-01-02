@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { BANGLISH_TASK, BanglishIndex, isBanglish } from './banglish';
 
 export interface Source {
   title: string;
@@ -91,6 +92,7 @@ export class Knowledge {
   /** term -> [passage, count, passage, count, ...] */
   private postings = new Map<string, number[]>();
   private averageLength = 1;
+  private banglish: BanglishIndex;
 
   constructor(articles: Article[]) {
     for (const { title, url, text } of articles) {
@@ -116,6 +118,7 @@ export class Knowledge {
     if (this.lengths.length) {
       this.averageLength = this.lengths.reduce((a, b) => a + b, 0) / this.lengths.length || 1;
     }
+    this.banglish = new BanglishIndex([...this.postings].map(([term, list]) => [term, list.length / 2]), stem);
   }
 
   get size() {
@@ -126,26 +129,59 @@ export class Knowledge {
     return Math.log(1 + (this.size - documents + 0.5) / (documents + 0.5));
   }
 
+  /** True for a request to write, translate or calculate, which needs no article. */
+  isTask(question: string) {
+    return TASK.test(question.normalize('NFC')) || (isBanglish(question) && BANGLISH_TASK.test(question));
+  }
+
+  passage(index: number) {
+    return this.passages[index];
+  }
+
+  /** The title and text of every passage, in index order. */
+  texts() {
+    return this.passages.map(({ title, text }) => `${title}: ${text}`);
+  }
+
+  /** The question's words in Bangla when it is typed in English letters, otherwise the question itself. */
+  inBangla(question: string) {
+    return isBanglish(question) ? this.banglish.translate(question).map(words => words[0] ?? '').join(' ').trim() : question;
+  }
+
   /** BM25 search. Returns nothing when the best match covers too little of the question. */
   search(question: string, limit = 2, minCoverage = MIN_COVERAGE): Passage[] {
-    if (TASK.test(question.normalize('NFC'))) return [];
-    const terms = [...new Set(tokenize(question))];
-    if (!terms.length || !this.size) return [];
+    const ranked = this.rank(question, limit);
+    return ranked
+      .filter(({ coverage, score }) => coverage >= minCoverage && score >= ranked[0].score * 0.6)
+      .map(({ index, coverage }) => ({ ...this.passages[index], coverage }));
+  }
+
+  /** The best passages by shared words, without judging whether they are good enough. */
+  rank(question: string, limit: number): { index: number; coverage: number; score: number }[] {
+    if (this.isTask(question)) return [];
+    // Each slot is one word of the question, with the Bangla words it may stand for.
+    const slots = isBanglish(question)
+      ? this.banglish.translate(question)
+      : [...new Set(tokenize(question))].map(term => [term]);
+    if (!slots.length || !this.size) return [];
     const scores = new Map<number, { score: number; matched: number }>();
     const weights = new Map<string, number>();
     let total = 0;
-    for (const term of terms) {
-      const list = this.postings.get(term) ?? [];
-      const idf = this.idf(list.length / 2);
-      weights.set(term, idf);
+    for (const slot of slots) {
+      const counts = new Map<number, number>();
+      for (const term of slot) {
+        const list = this.postings.get(term) ?? [];
+        for (let i = 0; i < list.length; i += 2) counts.set(list[i], Math.max(counts.get(list[i]) ?? 0, list[i + 1]));
+      }
+      const idf = this.idf(counts.size);
+      for (const term of slot) weights.set(term, idf);
       total += idf;
-      for (let i = 0; i < list.length; i += 2) {
-        const count = list[i + 1];
-        const norm = K1 * (1 - B + B * this.lengths[list[i]] / this.averageLength);
-        const entry = scores.get(list[i]) ?? { score: 0, matched: 0 };
+      for (const [index, count] of counts) {
+        const norm = K1 * (1 - B + B * this.lengths[index] / this.averageLength);
+        const entry = scores.get(index) ?? { score: 0, matched: 0 };
         entry.score += idf * (count * (K1 + 1)) / (count + norm);
         entry.matched += idf;
-        scores.set(list[i], entry);
+        scores.set(index, entry);
       }
     }
     // An article whose whole title is in the question is usually the one asked about. People leave
@@ -157,25 +193,30 @@ export class Knowledge {
       const { lead, parts } = this.places[index];
       entry.score *= (1 + share * (TITLE_BONUS + 0.1 * Math.log2(parts))) * (lead ? LEAD_BONUS : 1);
     }
-    const ranked = [...scores].sort((a, b) => b[1].score - a[1].score).slice(0, limit);
-    const best = ranked[0]?.[1].score ?? 0;
-    return ranked
-      .map(([index, { score, matched }]) => ({ ...this.passages[index], coverage: matched / total, score }))
-      .filter(({ coverage, score }) => coverage >= minCoverage && score >= best * 0.6)
-      .map(({ score: _score, ...passage }) => passage);
+    return [...scores].sort((a, b) => b[1].score - a[1].score).slice(0, limit)
+      .map(([index, { score, matched }]) => ({ index, score, coverage: matched / total }));
   }
 }
 
+/** Reads articles, and law sections (which have an act title and a section or article number). */
 function readArticles(file: string): Article[] {
   return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap(line => {
     const row = JSON.parse(line);
-    return row.split_group && row.source_url && row.text
-      ? [{ title: row.split_group, url: row.source_url, text: row.text }]
-      : [];
+    const url = row.source_url;
+    if (!url || !row.text) return [];
+    if (row.act_title_bn) {
+      const section = row.section_number_bn ? `, ধারা ${row.section_number_bn}` : '';
+      return [{ title: `${row.act_title_bn}${section}${row.heading_bn ? ` (${row.heading_bn})` : ''}`, url, text: row.text }];
+    }
+    if (row.article_number) {
+      return [{ title: `বাংলাদেশের সংবিধান, অনুচ্ছেদ ${row.article_number}${row.title ? ` (${row.title})` : ''}`, url, text: row.text }];
+    }
+    return row.split_group ? [{ title: row.split_group, url, text: row.text }] : [];
   });
 }
 
-/** Loads the collected articles. KNOWLEDGE_FILES (comma separated) replaces the default files. */
+/** Loads the collected articles. KNOWLEDGE_FILES (comma separated) replaces the default files,
+ * and EXTRA_KNOWLEDGE_FILES adds to them (law text that stays out of this public repository). */
 export function loadKnowledge(root = process.env.PROJECT_ROOT || findRoot()): Knowledge {
   const additions = path.join(root, 'corpus', 'additions');
   const files = process.env.KNOWLEDGE_FILES?.split(',').map(file => file.trim()).filter(Boolean) ?? [
@@ -184,12 +225,19 @@ export function loadKnowledge(root = process.env.PROJECT_ROOT || findRoot()): Kn
       ? fs.readdirSync(additions).filter(name => name.endsWith('.jsonl')).map(name => path.join(additions, name))
       : []),
   ];
+  files.push(...(process.env.EXTRA_KNOWLEDGE_FILES?.split(',').map(file => file.trim()).filter(Boolean) ?? []));
+  // An article in an earlier file wins over one with the same title in a later file.
   const seen = new Set<string>();
-  const articles = files.filter(file => {
-    if (fs.existsSync(file)) return true;
-    console.warn(`Knowledge file not found: ${file}`);
-    return false;
-  }).flatMap(readArticles).filter(({ title }) => !title.includes('দ্ব্যর্থতা নিরসন') && !seen.has(title) && seen.add(title));
+  const articles: Article[] = [];
+  for (const file of files) {
+    if (!fs.existsSync(file)) {
+      console.warn(`Knowledge file not found: ${file}`);
+      continue;
+    }
+    const fresh = readArticles(file).filter(({ title }) => !title.includes('দ্ব্যর্থতা নিরসন') && !seen.has(title));
+    fresh.forEach(({ title }) => seen.add(title));
+    articles.push(...fresh);
+  }
   return new Knowledge(articles);
 }
 

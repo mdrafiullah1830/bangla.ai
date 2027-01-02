@@ -3,7 +3,12 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { after, before, beforeEach, test } from 'node:test';
 import { createApp } from '../src/app';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Knowledge } from '../src/knowledge';
+import { Retriever } from '../src/retriever';
+import { SemanticIndex } from '../src/semantic';
 
 const knowledge = new Knowledge([
   { title: 'পদ্মা সেতু', url: 'https://example.org/padma', text: 'পদ্মা সেতু বাংলাদেশের পদ্মা নদীর উপর নির্মিত একটি সেতু। সেতুর দৈর্ঘ্য ৬.১৫ কিলোমিটার।' },
@@ -26,7 +31,7 @@ const listen = (server: http.Server) => new Promise<string>(resolve => {
   server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`));
 });
 const startApp = () => {
-  const server = http.createServer(createApp(knowledge));
+  const server = http.createServer(createApp(new Retriever(knowledge)));
   servers.push(server);
   return listen(server);
 };
@@ -76,6 +81,36 @@ test('ranks the main article above side articles that share its words', () => {
     { title: 'বাংলা ভাষা আন্দোলন', url: 'https://example.org/main', text: `বাংলা ভাষা আন্দোলন একটি রাজনৈতিক আন্দোলন। ${sentences}` },
   ]);
   assert.equal(articles.search('ভাষা আন্দোলন কেন হয়েছিল?')[0].title, 'বাংলা ভাষা আন্দোলন');
+});
+
+test('understands questions typed in English letters', async () => {
+  const url = await startApp();
+  for (const [question, title] of [['podda setur doirgho koto?', 'পদ্মা সেতু'], ['sundorbon kothay?', 'সুন্দরবন'], ['shundarban ki', 'সুন্দরবন']]) {
+    assert.equal((await (await ask(url, [user(question)])).json()).sources[0]?.title, title, question);
+  }
+  for (const question of ['hi kemon acho', 'padma setu niye ekta kobita likhe dao']) {
+    assert.deepEqual((await (await ask(url, [user(question)])).json()).sources, [], question);
+  }
+});
+
+test('finds a passage by meaning, and reuses saved vectors', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'banglabot-'));
+  let embedded = 0;
+  // Stand-in for the model: one direction for bridges, another for everything else.
+  const embed = async (texts: string[]) => {
+    embedded += texts.length;
+    const out = new Float32Array(texts.length * 384);
+    texts.forEach((text, i) => { out[i * 384 + (/সেতু|পারাপার/.test(text) ? 0 : text.startsWith('query') ? 1 : 2)] = 1; });
+    return out;
+  };
+  const first = new Retriever(knowledge, await SemanticIndex.create(knowledge.texts(), folder, embed));
+  assert.equal((await first.search('নদী পারাপার কীভাবে হয়?'))[0].title, 'পদ্মা সেতু');
+  assert.deepEqual(await first.search('অচেনা কিছু'), []);
+  embedded = 0;
+  const second = new Retriever(knowledge, await SemanticIndex.create(knowledge.texts(), folder, embed));
+  assert.equal(embedded, 0);
+  assert.equal((await second.search('নদী পারাপার কীভাবে হয়?'))[0].title, 'পদ্মা সেতু');
+  fs.rmSync(folder, { recursive: true });
 });
 
 test('uses an attached file instead of articles', async () => {

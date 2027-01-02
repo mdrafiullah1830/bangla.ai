@@ -42,6 +42,9 @@ The following are registered as candidates only. Their reuse license has NOT bee
 - Ministry of Industries
 - Ministry of Commerce
 
+## Articles added for search
+`corpus/additions/top15_wikipedia.jsonl` holds the text of 1,101 Bengali Wikipedia articles, by Wikipedia contributors, taken from Wikimedia's dataset copy (`wikimedia/wikipedia`, 2023-11-01). Licence: CC BY-SA 4.0. Each row names its article and address.
+
 ## Attribution requirement
 All redistributed or derivative content from openly licensed sources must include the attribution listed above and preserve the license terms (CC BY-SA requires share-alike).
 
