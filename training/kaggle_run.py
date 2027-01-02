@@ -8,6 +8,7 @@ from pathlib import Path
 SRC = next(Path("/kaggle/input").rglob("train_qlora.py")).parent
 OUT = Path("/kaggle/working")
 PY = sys.executable
+MODEL = ("--model", "google/gemma-4-E4B-it")
 
 
 def run(*cmd, gpu="0", wait=True):
@@ -31,7 +32,6 @@ run(PY, SRC / "train_qlora.py", *MODEL, "--data", SRC, "--out", "/tmp/trial", "-
 # Two learning rates, one per GPU. Pick by validation loss, not by the test questions.
 TESTS = SRC / "testset.json"
 RUNS = {"a": ("0", "1e-4"), "b": ("1", "5e-5")}
-MODEL = ("--model", "google/gemma-4-E4B-it")
 
 
 def both(make):
